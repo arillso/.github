@@ -18,6 +18,8 @@ This is a rolling release - changes are deployed continuously to `main`.
   against v7.0.1 in this repository's own CI). The templates now pin
   `@2026-11-29`, and `.github/renovate.json` adds `templates/workflows/` to the
   manager, so Renovate keeps both the date tag and the action pins current.
+  Major action updates there wait for manual review, because CI does not run
+  the templates.
   The usage examples in `AGENTS.md` and `.github/workflows/README.md` use
   `@<date-tag>` instead of `@main`. Consumers need no action.
 

@@ -394,6 +394,10 @@ Configured in `renovate-base.json`:
   (`0.x`), minor updates also require manual review.
 - GitHub Actions are digest-pinned and automerged, which keeps action
   versions current without a manual audit.
+- `.github/renovate.json` adds `templates/workflows/` to the `github-actions`
+  manager, so the copy templates for new repositories get the same action
+  updates and their `arillso/.github` date tags follow the current tag. CI does
+  not run these templates, so major updates there wait for manual review.
 - Vulnerability alerts run on their own schedule (`at any time`) instead of
   waiting for the regular update window.
 - Renovate merges automerge PRs itself (`platformAutomerge: false`) through

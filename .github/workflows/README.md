@@ -649,7 +649,9 @@ is what makes a merged change reachable — see [General Usage](#general-usage).
 
 ## General Usage
 
-To use a reusable workflow from another repository:
+To use a reusable workflow from another repository, reference it by a
+`YYYY-MM-DD` date tag of this repository (`<date-tag>` in the examples), never
+by `@main`. Renovate keeps the tag current in consumer repositories.
 
 ```yaml
 jobs:
