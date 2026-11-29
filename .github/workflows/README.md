@@ -17,7 +17,7 @@ or when `CHANGELOG.md` has no non-empty `## [VERSION]` section.
 ```yaml
 jobs:
   publish:
-    uses: arillso/.github/.github/workflows/release-ansible-collection.yml@main
+    uses: arillso/.github/.github/workflows/release-ansible-collection.yml@<date-tag>
     with:
       collection_name: system
     secrets:
@@ -49,7 +49,7 @@ Comprehensive CI for Ansible Collections including linting, security scanning, s
 ```yaml
 jobs:
   ci:
-    uses: arillso/.github/.github/workflows/ci-ansible-collection.yml@main
+    uses: arillso/.github/.github/workflows/ci-ansible-collection.yml@<date-tag>
     with:
       collection_name: container
       enable_unit_tests: true
@@ -92,7 +92,7 @@ container engines, agents that must run as a stable `systemd` service). The
 ```yaml
 jobs:
   molecule:
-    uses: arillso/.github/.github/workflows/ci-ansible-molecule.yml@main
+    uses: arillso/.github/.github/workflows/ci-ansible-molecule.yml@<date-tag>
     with:
       collection_name: container
       driver: qemu
@@ -150,7 +150,7 @@ CI for Go projects: tests, golangci-lint and staticcheck.
 ```yaml
 jobs:
   ci:
-    uses: arillso/.github/.github/workflows/ci-go.yml@main
+    uses: arillso/.github/.github/workflows/ci-go.yml@<date-tag>
 ```
 
 **Inputs:**
@@ -178,7 +178,7 @@ Repository linting for workflows, shell scripts and YAML files.
 ```yaml
 jobs:
   lint:
-    uses: arillso/.github/.github/workflows/ci-lint.yml@main
+    uses: arillso/.github/.github/workflows/ci-lint.yml@<date-tag>
     with:
       enable_shellcheck: true
 ```
@@ -208,7 +208,7 @@ Release Go projects with GoReleaser.
 ```yaml
 jobs:
   release:
-    uses: arillso/.github/.github/workflows/release-go.yml@main
+    uses: arillso/.github/.github/workflows/release-go.yml@<date-tag>
 ```
 
 **Inputs:**
@@ -238,7 +238,7 @@ CodeQL security analysis for code vulnerabilities.
 ```yaml
 jobs:
   analyze:
-    uses: arillso/.github/.github/workflows/security-codeql.yml@main
+    uses: arillso/.github/.github/workflows/security-codeql.yml@<date-tag>
 ```
 
 **Inputs:**
@@ -261,7 +261,7 @@ Trivy vulnerability scanning for filesystem and container images, with optional 
 ```yaml
 jobs:
   trivy:
-    uses: arillso/.github/.github/workflows/security-trivy.yml@main
+    uses: arillso/.github/.github/workflows/security-trivy.yml@<date-tag>
 ```
 
 **Usage (Docker image):**
@@ -269,7 +269,7 @@ jobs:
 ```yaml
 jobs:
   trivy:
-    uses: arillso/.github/.github/workflows/security-trivy.yml@main
+    uses: arillso/.github/.github/workflows/security-trivy.yml@<date-tag>
     with:
       scan_type: image
       scan_ref: arillso/ansible:latest
@@ -306,7 +306,7 @@ CodeQL code scanning across multiple languages with configurable query suites.
 ```yaml
 jobs:
   code:
-    uses: arillso/.github/.github/workflows/security-code.yml@main
+    uses: arillso/.github/.github/workflows/security-code.yml@<date-tag>
     with:
       languages: '["go"]'
 ```
@@ -341,7 +341,7 @@ Security scanning for infrastructure-as-code: a Trivy config scan always runs, p
 ```yaml
 jobs:
   config:
-    uses: arillso/.github/.github/workflows/security-config.yml@main
+    uses: arillso/.github/.github/workflows/security-config.yml@<date-tag>
     with:
       scan-ansible: true
 ```
@@ -379,7 +379,7 @@ Generate a software bill of materials for containers, filesystems or Go binaries
 ```yaml
 jobs:
   sbom:
-    uses: arillso/.github/.github/workflows/security-sbom.yml@main
+    uses: arillso/.github/.github/workflows/security-sbom.yml@<date-tag>
     with:
       artifact-type: container
       artifact-ref: arillso/ansible:latest
@@ -420,7 +420,7 @@ Automated cleanup for GitHub Container Registry and Docker Hub with retention po
 ```yaml
 jobs:
   cleanup:
-    uses: arillso/.github/.github/workflows/cleanup-container-registry.yml@main
+    uses: arillso/.github/.github/workflows/cleanup-container-registry.yml@<date-tag>
     with:
       image_names: ansible
 ```
@@ -430,7 +430,7 @@ jobs:
 ```yaml
 jobs:
   cleanup:
-    uses: arillso/.github/.github/workflows/cleanup-container-registry.yml@main
+    uses: arillso/.github/.github/workflows/cleanup-container-registry.yml@<date-tag>
     with:
       image_names: ansible
       enable_dockerhub: true
@@ -473,7 +473,7 @@ Dependency vulnerability scanning and license compliance for Go projects.
 ```yaml
 jobs:
   deps:
-    uses: arillso/.github/.github/workflows/security-deps.yml@main
+    uses: arillso/.github/.github/workflows/security-deps.yml@<date-tag>
 ```
 
 **Inputs:**
@@ -503,7 +503,7 @@ Secret detection scanning with multiple tools.
 ```yaml
 jobs:
   secrets:
-    uses: arillso/.github/.github/workflows/security-secrets.yml@main
+    uses: arillso/.github/.github/workflows/security-secrets.yml@<date-tag>
 ```
 
 **Inputs:**
@@ -547,7 +547,7 @@ on:
 
 jobs:
   claude:
-    uses: arillso/.github/.github/workflows/ai-claude.yml@main
+    uses: arillso/.github/.github/workflows/ai-claude.yml@<date-tag>
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
@@ -608,7 +608,7 @@ on:
 
 jobs:
   review:
-    uses: arillso/.github/.github/workflows/ai-claude-review.yml@main
+    uses: arillso/.github/.github/workflows/ai-claude-review.yml@<date-tag>
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
@@ -654,7 +654,7 @@ To use a reusable workflow from another repository:
 ```yaml
 jobs:
   job-name:
-    uses: arillso/.github/.github/workflows/workflow-name.yml@main
+    uses: arillso/.github/.github/workflows/workflow-name.yml@<date-tag>
     with:
       parameter: value
     secrets:

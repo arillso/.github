@@ -198,10 +198,10 @@ on:
 
 jobs:
   go:
-    uses: arillso/.github/.github/workflows/ci-go.yml@main
+    uses: arillso/.github/.github/workflows/ci-go.yml@<date-tag>
 
   lint:
-    uses: arillso/.github/.github/workflows/ci-lint.yml@main
+    uses: arillso/.github/.github/workflows/ci-lint.yml@<date-tag>
     with:
       enable_shellcheck: true
 ```
