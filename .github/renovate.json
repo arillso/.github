@@ -1,13 +1,24 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>arillso/.github:renovate-base#2026-11-29"],
+  "github-actions": {
+    "description": "Also scan templates/workflows/, the copy source for new repositories. It lies outside the manager's default patterns (.github/workflows/, workflow-templates/), so its action pins and its arillso/.github date tags went stale unnoticed. Patterns set here are added to the defaults, they do not replace them.",
+    "managerFilePatterns": ["/^templates/workflows/[^/]+\\.ya?ml$/"]
+  },
   "packageRules": [
     {
-      "description": "Self-reference: this repo pins its own Renovate presets by date tag (e.g. `extends: github>arillso/.github:renovate-base#<DATE-TAG>` here and in templates/). `merge.yml` moves a `YYYY-MM-DD` tag on every push to main, so under the preset's `minimumReleaseAge: 1 day` the newest tag is always too young to pass. Renovate then falls back to the newest tag that does pass, which means the pin trails the current tag by at least a day, and by more whenever a day's tag is cut late in the UTC day or no push happens at all. Waiving the age gate lets the pin track the current tag. `groupName` is required alongside it: the preset groups these deps into the shared non-major branch, and `schedule` is evaluated per branch, so without its own branch the self-reference would inherit that group's `before 6am` window instead of this rule's. Consumers keep the preset's 1-day soak, which is the point there: a fresh tag should sit before it rolls out widely.",
+      "description": "Self-reference: this repo pins its own Renovate presets by date tag (e.g. `extends: github>arillso/.github:renovate-base#<DATE-TAG>` here and in templates/), and the reusable workflow calls in templates/workflows/ (`uses: arillso/.github/...@<DATE-TAG>`, found by the github-actions manager) carry the same depName, so this rule governs both. `merge.yml` moves a `YYYY-MM-DD` tag on every push to main, so under the preset's `minimumReleaseAge: 1 day` the newest tag is always too young to pass. Renovate then falls back to the newest tag that does pass, which means the pin trails the current tag by at least a day, and by more whenever a day's tag is cut late in the UTC day or no push happens at all. Waiving the age gate lets the pin track the current tag. `groupName` is required alongside it: the preset groups these deps into the shared non-major branch, and `schedule` is evaluated per branch, so without its own branch the self-reference would inherit that group's `before 6am` window instead of this rule's. Consumers keep the preset's 1-day soak, which is the point there: a fresh tag should sit before it rolls out widely.",
       "matchDepNames": ["arillso/.github"],
       "minimumReleaseAge": null,
       "schedule": ["at any time"],
       "groupName": "arillso-github-self-reference"
+    },
+    {
+      "description": "templates/workflows/ is copied into new repositories but never run by this repo's CI, so a green check says nothing about an action update there. Major updates can rename or drop inputs and wait for manual review instead of the preset's GitHub Actions automerge. `arillso/.github` is excluded: its date tag turns `major` at every year change.",
+      "matchFileNames": ["templates/workflows/**"],
+      "matchDepNames": ["!arillso/.github"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ]
 }

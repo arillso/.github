@@ -6,6 +6,23 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-11-29
+
+### Fixed
+
+- **`templates/workflows/`**: the copy templates for new repositories called
+  the reusable workflows with `@main` instead of a date tag, and their action
+  pins were never updated because the directory lies outside the default file
+  patterns of Renovate's `github-actions` manager. A new repository therefore
+  started unpinned on `main` with outdated actions (`actions/checkout` v6.0.2
+  against v7.0.1 in this repository's own CI). The templates now pin
+  `@2026-11-29`, and `.github/renovate.json` adds `templates/workflows/` to the
+  manager, so Renovate keeps both the date tag and the action pins current.
+  Major action updates there wait for manual review, because CI does not run
+  the templates.
+  The usage examples in `AGENTS.md` and `.github/workflows/README.md` use
+  `@<date-tag>` instead of `@main`. Consumers need no action.
+
 ## 2026-11-21
 
 ### Fixed
