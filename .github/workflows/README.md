@@ -137,6 +137,10 @@ the API does serve:
   gh run download <run-id> --name molecule-log-molecule-k3s-qemu-default
   ```
 
+If a setup step fails before the scenario starts (for example the collection
+dependency install), no Molecule log exists: the summary shows only the status
+and no artifact is uploaded. The failing step's own output is the cause.
+
 ---
 
 ### Go & Actions

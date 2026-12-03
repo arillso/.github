@@ -6,6 +6,19 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-05
+
+### Fixed
+
+- **ci-ansible-molecule.yml**: `Upload molecule log` ran with an empty `path`
+  when a step before `Run molecule scenario` failed (for example
+  `ansible-galaxy collection install`), because `MOLECULE_LOG` is only written
+  to `$GITHUB_ENV` in that step. `actions/upload-artifact` then failed with
+  `Input required and not supplied: path`, which stood as the last error in
+  the job and hid the actual cause. The upload is now skipped while
+  `MOLECULE_LOG` is unset; the scenario summary already covers that case.
+  Consumers need no action.
+
 ## 2026-12-03
 
 ### Fixed
