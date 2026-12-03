@@ -6,6 +6,20 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-03
+
+### Fixed
+
+- **ci-ansible-molecule.yml**: the `Install collection runtime dependencies`
+  step failed sporadically with `Missing expected 'results' in ansible-galaxy
+  cache`. ansible-galaxy writes an empty response-cache entry before each
+  request; when Galaxy answers with a retryable error such as a 502 or 504, the
+  retry finds that empty entry and aborts instead of calling Galaxy again. The
+  step now runs `ansible-galaxy collection install --no-cache`, so retries go
+  back to the server. `--clear-response-cache` would not help, because it only
+  removes the cache file at startup and a fresh runner has none. Consumers need
+  no action.
+
 ## 2026-11-29
 
 ### Fixed

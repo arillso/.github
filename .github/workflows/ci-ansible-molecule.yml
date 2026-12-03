@@ -231,7 +231,10 @@ jobs:
         run: |
           req="${SCENARIOS_ROOT}/.config/requirements.yml"
           if [ -f "$req" ]; then
-            ansible-galaxy collection install -r "$req"
+            # --no-cache: a retried 5xx otherwise hits the empty response-cache
+            # entry written before the failed request and aborts with
+            # "Missing expected 'results' in ansible-galaxy cache".
+            ansible-galaxy collection install --no-cache -r "$req"
           else
             echo "::notice::No shared collection requirements at $req — skipping"
           fi
