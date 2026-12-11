@@ -356,3 +356,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Assert every runner job declares a timeout
         run: scripts/tests/test-workflow-timeouts.sh
+
+  # Single required check. Runs the secret scan itself and fails when any job
+  # in `needs` failed or was cancelled; every job except the Claude review
+  # belongs in `needs`. Uses the actions from this checkout (`./`), so a PR
+  # that changes them is gated by its own copy.
+  all-checks:
+    name: All Checks Passed
+    if: always()
+    needs:
+      - lint
+      - code-scan
+      - readme-sync
+      - changelog-gate
+      - pipefail-guard
+      - workflow-input-injection
+      - claude-review-guard
+      - renovate-rst-manager
+      - renovate-marker-regex
+      - renovate-molecule-manager
+      - controller-python-matrix
+      - workflow-timeouts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # `always()` on both: in a cancelled run the gate must still evaluate
+      # and fail, not skip its steps and report green.
+      - name: Secret scan
+        if: always()
+        uses: ./actions/secret-scan
+      - name: Evaluate needs
+        if: always()
+        uses: ./actions/needs-gate
+        with:
+          needs: ${{ toJSON(needs) }}
