@@ -6,6 +6,21 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-12
+
+### Added
+
+- **actions/secret-scan**: Gitleaks, TruffleHog (verified only, `lob`
+  detector skipped) and the AWS-key and private-key pattern checks as steps of
+  one job, with checksum-verified release binaries instead of Docker. Meant
+  for the inline `All Checks Passed` job that replaces the per-job required
+  checks. Consumers need no action until they adopt the gate.
+- **actions/needs-gate**: fails the `All Checks Passed` job when any job in
+  its `needs` ended other than `success` or `skipped`, so the caller keeps no
+  per-job list.
+- **pull-request.yml**: `All Checks Passed` job using both actions from the
+  PR checkout.
+
 ## 2026-12-05
 
 ### Fixed
