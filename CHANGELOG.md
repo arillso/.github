@@ -40,7 +40,11 @@ This is a rolling release - changes are deployed continuously to `main`.
 - **ci-ansible-collection.yml**: the `ansible-core<2.22` pin in the
   `unit-test` and `integration-test` jobs. ansible/ansible#87731 is fixed in
   ansible-core 2.22.1, so both jobs install the newest ansible-core the
-  caller's `python_version` allows again.
+  caller's `python_version` allows again. With the default `python_version`
+  (`3.11`) that is still 2.19.x, because ansible-core 2.20 and later need
+  Python 3.12 on the controller; the same holds for `ansible-lint`. Callers
+  that want these jobs on a maintained ansible-core pass `python_version`
+  `3.12` or newer.
 
 ## 2026-12-05
 

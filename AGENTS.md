@@ -301,7 +301,9 @@ file on a current released Python (custom manager, `python-version` datasource),
 bounded to `<3.16` because `ansible-test` rejects interpreters newer than the
 ones its branch supports — 3.15 is the maximum on `stable-2.22` and `devel`.
 A collection without `.python-version` is drift — add one. `requires_ansible` is
-`>=2.18.0` across the collections.
+still `>=2.18.0` across the collections, although the default sanity matrix of
+`ci-ansible-collection.yml` starts at `stable-2.20`; raise it to `>=2.20.0` or
+pass `ansible_versions` explicitly.
 
 `release-ansible-collection.yml` resolves the Python version in this order:
 the `python_version` input when set, otherwise the repo-root `.python-version`
