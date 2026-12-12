@@ -34,22 +34,19 @@ fail() {
 
 [ -f "$WORKFLOW" ] || fail "workflow not found: $WORKFLOW"
 
-# CONTROLLER_PYTHON_VERSIONS per branch, read 2026-08-17 from
+# CONTROLLER_PYTHON_VERSIONS per branch, read 2026-12-12 from
 # ansible/ansible:<branch>/test/lib/ansible_test/_util/target/common/constants.py.
 # Refresh together with the table in the workflow when a branch enters the matrix.
 declare -A REFERENCE_TUPLES=(
-  ["stable-2.18"]="3.11 3.12 3.13"
-  ["stable-2.19"]="3.11 3.12 3.13"
   ["stable-2.20"]="3.12 3.13 3.14"
+  ["stable-2.21"]="3.12 3.13 3.14"
+  ["stable-2.22"]="3.13 3.14 3.15"
   ["devel"]="3.13 3.14 3.15"
 )
 
 # A value below the tuple maximum needs a reason on record, so "we picked the
-# newest" stays the rule and each exception stays visible. devel's maximum is
-# 3.15, which is unreleased: actions/setup-python has no build for it.
-declare -A BELOW_MAX_REASON=(
-  ["devel"]="3.15 is unreleased; setup-python has no build for it"
-)
+# newest" stays the rule and each exception stays visible.
+declare -A BELOW_MAX_REASON=()
 
 # A sentinel that is a valid version shape (the step validates it) but is never a
 # plausible controller version, so a fall-through to the caller value is
@@ -106,6 +103,13 @@ while IFS= read -r entry; do
 done < <(tr -d '[]"' <<<"$DEFAULT_JSON" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
 [ ${#ENTRIES[@]} -gt 0 ] || fail "the ansible_versions default lists no entries: $DEFAULT_JSON"
+DEFAULT_COUNT=${#ENTRIES[@]}
+
+# Branches outside the default (devel) are still in the workflow table, and a
+# consumer that opts into them gets exactly that value — assert them too.
+for branch in "${!REFERENCE_TUPLES[@]}"; do
+  case " ${ENTRIES[*]} " in *" $branch "*) ;; *) ENTRIES+=("$branch") ;; esac
+done
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -161,4 +165,4 @@ unknown="$(derive "stable-9.99")"
 [ "$unknown" = "$SENTINEL" ] ||
   fail "an unknown branch derives '$unknown' instead of the caller's python_version"
 
-echo "PASS: controller Python matches ansible-test support (${#ENTRIES[@]} matrix entries + unknown-branch fallback)"
+echo "PASS: controller Python matches ansible-test support ($DEFAULT_COUNT default matrix entries + $((${#ENTRIES[@]} - DEFAULT_COUNT)) opt-in + unknown-branch fallback)"

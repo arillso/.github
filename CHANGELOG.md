@@ -21,6 +21,31 @@ This is a rolling release - changes are deployed continuously to `main`.
 - **pull-request.yml**: `All Checks Passed` job using both actions from the
   PR checkout.
 
+### Changed
+
+- **ci-ansible-collection.yml** (breaking): the `ansible_versions` default is
+  now `["stable-2.20", "stable-2.21", "stable-2.22"]`. `stable-2.18` and
+  `stable-2.19` are end of life (May and November 2026) and are no longer
+  sanity-tested by default, while `stable-2.21` and `stable-2.22`, which the
+  collections ship on, were not tested at all. Collections that still declare
+  `requires_ansible: ">=2.18.0"` should raise it to `>=2.20.0` or pass
+  `ansible_versions` explicitly. Sanity now runs `stable-2.22` and `devel` on
+  Python 3.15, the maximum their `ansible-test` accepts.
+- **renovate-ansible.json**: the cap on `.python-version` is now `<3.16`,
+  because `stable-2.22` and `devel` accept Python 3.15. Consumers need no
+  action.
+
+### Removed
+
+- **ci-ansible-collection.yml**: the `ansible-core<2.22` pin in the
+  `unit-test` and `integration-test` jobs. ansible/ansible#87731 is fixed in
+  ansible-core 2.22.1, so both jobs install the newest ansible-core the
+  caller's `python_version` allows again. With the default `python_version`
+  (`3.11`) that is still 2.19.x, because ansible-core 2.20 and later need
+  Python 3.12 on the controller; the same holds for `ansible-lint`. Callers
+  that want these jobs on a maintained ansible-core pass `python_version`
+  `3.12` or newer.
+
 ## 2026-12-05
 
 ### Fixed

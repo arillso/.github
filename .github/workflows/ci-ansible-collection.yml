@@ -22,7 +22,7 @@ on:
         description: 'JSON array of Ansible versions to test'
         required: false
         type: string
-        default: '["stable-2.18", "stable-2.19", "stable-2.20"]'
+        default: '["stable-2.20", "stable-2.21", "stable-2.22"]'
       enable_argument_specs_check:
         description: 'Enable argument specs validation for roles'
         required: false
@@ -197,23 +197,21 @@ jobs:
           # the newest interpreter the branch accepts — the one closest to what
           # release-ansible-collection.yml builds the artifact on (.python-version).
           # Tuples read from ansible/ansible:<branch>
-          # test/lib/ansible_test/_util/target/common/constants.py, 2026-08-17:
-          #   stable-2.18  3.11 3.12 3.13
-          #   stable-2.19  3.11 3.12 3.13
+          # test/lib/ansible_test/_util/target/common/constants.py, 2026-12-12:
           #   stable-2.20  3.12 3.13 3.14
+          #   stable-2.21  3.12 3.13 3.14
+          #   stable-2.22  3.13 3.14 3.15
           #   devel        3.13 3.14 3.15
-          # devel is capped at 3.14 rather than its maximum 3.15: 3.15 is
-          # unreleased and setup-python has no build for it.
           #
           # An unknown branch keeps the caller's value — validated above. The
           # table is asserted by scripts/tests/test-controller-python-matrix.sh,
           # because this job never runs in this repository: a wrong value here
           # turns every consumer collection red at once instead of failing here.
           case "$ANSIBLE_VER" in
-            stable-2.18) echo "version=3.13" >> "$GITHUB_OUTPUT" ;;
-            stable-2.19) echo "version=3.13" >> "$GITHUB_OUTPUT" ;;
             stable-2.20) echo "version=3.14" >> "$GITHUB_OUTPUT" ;;
-            devel) echo "version=3.14" >> "$GITHUB_OUTPUT" ;;
+            stable-2.21) echo "version=3.14" >> "$GITHUB_OUTPUT" ;;
+            stable-2.22) echo "version=3.15" >> "$GITHUB_OUTPUT" ;;
+            devel) echo "version=3.15" >> "$GITHUB_OUTPUT" ;;
             *) echo "version=$PYTHON_VERSION" >> "$GITHUB_OUTPUT" ;;
           esac
 
@@ -252,11 +250,8 @@ jobs:
         with:
           python-version: ${{ inputs.python_version }}
 
-      # ansible-core 2.22's default ansible-test container fails to start on
-      # ubuntu-24.04 (cgroup remount, ansible/ansible#87731). Drop the pin once
-      # that is fixed upstream.
       - name: Install Ansible
-        run: pip install 'ansible-core<2.22'
+        run: pip install ansible-core
 
       - name: Run unit tests
         run: ansible-test units --docker --color
@@ -278,11 +273,8 @@ jobs:
         with:
           python-version: ${{ inputs.python_version }}
 
-      # ansible-core 2.22's default ansible-test container fails to start on
-      # ubuntu-24.04 (cgroup remount, ansible/ansible#87731). Drop the pin once
-      # that is fixed upstream.
       - name: Install Ansible
-        run: pip install 'ansible-core<2.22'
+        run: pip install ansible-core
 
       - name: Run integration tests
         run: ansible-test integration --docker --color
