@@ -103,6 +103,13 @@ while IFS= read -r entry; do
 done < <(tr -d '[]"' <<<"$DEFAULT_JSON" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
 [ ${#ENTRIES[@]} -gt 0 ] || fail "the ansible_versions default lists no entries: $DEFAULT_JSON"
+DEFAULT_COUNT=${#ENTRIES[@]}
+
+# Branches outside the default (devel) are still in the workflow table, and a
+# consumer that opts into them gets exactly that value — assert them too.
+for branch in "${!REFERENCE_TUPLES[@]}"; do
+  case " ${ENTRIES[*]} " in *" $branch "*) ;; *) ENTRIES+=("$branch") ;; esac
+done
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -158,4 +165,4 @@ unknown="$(derive "stable-9.99")"
 [ "$unknown" = "$SENTINEL" ] ||
   fail "an unknown branch derives '$unknown' instead of the caller's python_version"
 
-echo "PASS: controller Python matches ansible-test support (${#ENTRIES[@]} matrix entries + unknown-branch fallback)"
+echo "PASS: controller Python matches ansible-test support ($DEFAULT_COUNT default matrix entries + $((${#ENTRIES[@]} - DEFAULT_COUNT)) opt-in + unknown-branch fallback)"
