@@ -207,7 +207,15 @@ jobs:
 ```
 
 See [templates/workflows/](./templates/workflows/) for the full event-focused
-workflow set (`pull-request.yml`, `nightly-security.yml`, `tag.yml`).
+workflow set (`pull-request.yml`, `pull-request-review.yml`,
+`nightly-security.yml`, `tag.yml`).
+
+The Claude review lives in its own `pull-request-review.yml`, never as a job in
+`pull-request.yml`: `claude-code-action` skips any PR that edits its triggering
+workflow file, so a review job inside `pull-request.yml` leaves every change to
+that file unreviewed. Keep the review file a thin hull so edits to it stay
+rare. The review is not in the `needs` of `All Checks Passed`; its approval is
+the merge gate.
 
 ### Required Secrets in Consumer Repos
 
