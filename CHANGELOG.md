@@ -6,6 +6,20 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-13
+
+### Changed
+
+- **templates/workflows**: the Claude review moves from `pull-request.yml`
+  into a new `pull-request-review.yml`. `claude-code-action` skips any pull
+  request that edits its triggering workflow file, so with the review inside
+  `pull-request.yml` every change to that file went unreviewed. Consumers move
+  their `review` job into the new file; `All Checks Passed` stays unchanged.
+- **pull-request.yml**: same split for this repository. The new
+  `pull-request-review.yml` pins `ai-claude-review.yml` by date tag instead of
+  `./`, so a pull request cannot rewrite the reviewer whose approval gates its
+  merge.
+
 ## 2026-12-12
 
 ### Added

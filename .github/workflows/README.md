@@ -642,7 +642,8 @@ names follow the event-focused set every Arillso repository uses.
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `pull-request.yml` | `pull_request` | Calls `ci-lint.yml`, `ai-claude-review.yml` and `security-code.yml` |
+| `pull-request.yml` | `pull_request` | Calls `ci-lint.yml` and `security-code.yml`, runs the guards and the `All Checks Passed` gate |
+| `pull-request-review.yml` | `pull_request` | Calls `ai-claude-review.yml` by date tag, not `./`, so a PR cannot rewrite the reviewer whose approval gates its merge |
 | `merge.yml` | `push` to `main` | Moves the `YYYY-MM-DD` date tag to the newest commit, forward-only |
 | `weekly-security.yml` | Monday 02:00 UTC | Calls `security-config.yml` and `security-secrets.yml` |
 
