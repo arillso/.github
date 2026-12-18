@@ -34,11 +34,11 @@ concurrency:
 jobs:
   go:
     name: Go
-    uses: arillso/.github/.github/workflows/ci-go.yml@2026-12-16
+    uses: arillso/.github/.github/workflows/ci-go.yml@2026-12-17
 
   lint:
     name: Lint
-    uses: arillso/.github/.github/workflows/ci-lint.yml@2026-12-16
+    uses: arillso/.github/.github/workflows/ci-lint.yml@2026-12-17
     with:
       enable_shellcheck: true
 
@@ -47,6 +47,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: arillso/.github/.github/workflows/security-code.yml@2026-12-16
+    uses: arillso/.github/.github/workflows/security-code.yml@2026-12-17
     with:
       languages: '["go"]'
