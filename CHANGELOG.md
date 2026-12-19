@@ -6,6 +6,15 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-19
+
+### Fixed
+
+- **renovate-alpine.json**: Alpine apk lookups now resolve against the
+  `alpine_3_25` package namespace, matching consumers on Alpine 3.25.
+  Consumers still on Alpine 3.24 should keep their current preset date tag
+  until they move their base image to 3.25.
+
 ## 2026-12-13
 
 ### Changed
