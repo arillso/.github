@@ -19,6 +19,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      actions: read
     uses: arillso/.github/.github/workflows/security-code.yml@2026-12-19
     with:
       languages: '["go"]'
