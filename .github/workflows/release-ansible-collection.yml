@@ -114,12 +114,12 @@ jobs:
           python-version: ${{ steps.python.outputs.version }}
 
       - name: Build and Publish Collection
-        uses: artis3n/ansible_galaxy_collection@a6d7fa0a05d76ac6d4be8b4dbc8061f24296d186 # v3.1.0
+        uses: artis3n/ansible_galaxy_collection@b547bf9b161c9909fdd0e0d44029e8dfbe87e8f9 # v3.1.1
         with:
           api_key: ${{ secrets.galaxy_api_key }}
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: /tmp/changelog.txt
           draft: false
