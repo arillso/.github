@@ -18,7 +18,7 @@ Default files that apply to all repositories without their own versions:
 
 - **[ISSUE_TEMPLATE/](ISSUE_TEMPLATE/)** - Issue templates for bug reports, features, etc.
 - **[pull_request_template.md](pull_request_template.md)** - PR template
-- **[templates/](templates/)** - Additional templates for workflows, configs, and rulesets
+- **[templates/](templates/)** - Additional templates for workflows and configs
 
 ### 📚 Standards & Guidelines
 

@@ -6,6 +6,22 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-25
+
+### Changed
+
+- **templates/workflows/pull-request.yml**: adds the `All Checks Passed` gate
+  job, which runs the secret scan and fails when `go`, `lint` or `codeql`
+  failed or was cancelled. `pull_request` no longer uses `paths-ignore`, so
+  docs-only pull requests still report the required check. Repositories
+  created from the previous template add the `all-checks` job themselves.
+
+### Removed
+
+- **templates/github-ruleset.json**: the branch ruleset is maintained and
+  enforced centrally by the repo standard guard; the template copy required
+  check contexts that were never reported and blocked every pull request.
+
 ## 2026-12-19
 
 ### Fixed
