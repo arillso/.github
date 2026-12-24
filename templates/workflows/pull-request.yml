@@ -69,7 +69,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # `always()` on both: in a cancelled run the gate must still evaluate
-      # and fail, not skip its steps and report green.
+      # and fail, not skip its steps and report green. A `workflow_dispatch`
+      # run has no PR base or push range, so the secret scan covers the full
+      # history there.
       - name: Secret scan
         if: always()
         uses: arillso/.github/actions/secret-scan@2026-12-24
