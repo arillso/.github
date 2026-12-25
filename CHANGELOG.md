@@ -21,6 +21,9 @@ This is a rolling release - changes are deployed continuously to `main`.
   `cron_schedule`, which no step ever read. A reusable workflow cannot set its
   caller's schedule; keep it in the caller's `on.schedule`. **Breaking:** same
   `Invalid input` failure for callers that still pass it.
+- **templates/github-ruleset.json**: the branch ruleset is maintained and
+  enforced centrally by the repo standard guard; the template copy required
+  check contexts that were never reported and blocked every pull request.
 
 ### Fixed
 
@@ -34,6 +37,11 @@ This is a rolling release - changes are deployed continuously to `main`.
   the root README points at `.github/workflows/`, the `python_version` input
   of `release-ansible-collection.yml` documents its `.python-version` fallback,
   and the self-reference rule no longer claims a 1-day soak for consumers.
+- **templates/workflows/pull-request.yml**: adds the `All Checks Passed` gate
+  job, which runs the secret scan and fails when `go`, `lint` or `codeql`
+  failed or was cancelled. `pull_request` no longer uses `paths-ignore`, so
+  docs-only pull requests still report the required check. Repositories
+  created from the previous template add the `all-checks` job themselves.
 
 ## 2026-12-19
 

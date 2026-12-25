@@ -15,16 +15,12 @@ run-name: |
     paths-ignore:
       - "**.md"
       - ".github/CODEOWNERS"
-  # NOTE: with `paths-ignore`, a PR touching only these paths runs no jobs.
-  # If you mark `go`/`lint`/`codeql` as required status checks in branch
-  # protection, such a PR can never satisfy them — drop `paths-ignore` or add
-  # a skip job if you need that.
+  # No `paths-ignore` on `pull_request`: a filtered-out PR would run no jobs,
+  # so the required check `All Checks Passed` would never report and the PR
+  # could not merge.
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "**.md"
-      - ".github/CODEOWNERS"
   workflow_dispatch:
 
 concurrency:
@@ -51,3 +47,36 @@ jobs:
     uses: arillso/.github/.github/workflows/security-code.yml@2026-12-24
     with:
       languages: '["go"]'
+
+  # Single required check. Runs the secret scan itself and fails when any job
+  # in `needs` failed or was cancelled; every job belongs in `needs`. The
+  # Claude review runs in `pull-request-review.yml` and is not part of this
+  # gate on purpose: its approval is the merge gate.
+  all-checks:
+    name: All Checks Passed
+    if: always()
+    needs:
+      - go
+      - lint
+      - codeql
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # `always()` on both: in a cancelled run the gate must still evaluate
+      # and fail, not skip its steps and report green. A `workflow_dispatch`
+      # run has no PR base or push range, so the secret scan covers the full
+      # history there.
+      - name: Secret scan
+        if: always()
+        uses: arillso/.github/actions/secret-scan@2026-12-24
+      - name: Evaluate needs
+        if: always()
+        uses: arillso/.github/actions/needs-gate@2026-12-24
+        with:
+          needs: ${{ toJSON(needs) }}
