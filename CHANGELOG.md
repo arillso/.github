@@ -6,6 +6,14 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-25
+
+### Fixed
+
+- **ci-ansible-collection.yml**: the argument-specs job checks out the
+  check-argument-specs action from the commit of the called reusable workflow
+  instead of main, so a pinned date tag also pins the script.
+
 ## 2026-12-19
 
 ### Fixed
