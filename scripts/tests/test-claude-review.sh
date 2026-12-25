@@ -116,6 +116,20 @@ hits="$({ grep -oF "$ARILLSO_READ" <<<"$args" || true; } | wc -l)"
 [ "$hits" -eq 1 ] || fail "--allowedTools must contain '$ARILLSO_READ' exactly once (found $hits)"
 ! grep -qF 'repos/*/contents' <<<"$args" || fail "--allowedTools grants repos/*/contents — read access must stay on arillso/*"
 
+# The agent's tool lists, compared as sorted sets. GraphQL and every command
+# that reads unfiltered PR comments, issues or search results stay out of the
+# allow list and sit in the deny list, because the code-review plugin's own
+# frontmatter allows `gh pr view`, `gh issue view` and friends.
+tools() {
+  grep -oE -- "--$1 \"[^\"]*\"" <<<"$args" | sed -E 's/^[^"]*"//; s/"$//' | tr ',' '\n' | LC_ALL=C sort
+}
+want_allowed='mcp__github_inline_comment__create_inline_comment,Agent,Read,Glob,Grep,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr review:*),Bash(git log:*),Bash(gh api repos/*/pulls/*/comments/*/replies*),Bash(gh api repos/*/compare/*),Bash(gh api repos/arillso/*/contents/*)'
+want_disallowed='Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*),Bash(gh api graphql:*)'
+[ "$(tools allowedTools)" = "$(tr ',' '\n' <<<"$want_allowed" | LC_ALL=C sort)" ] ||
+  fail "--allowedTools differs from the expected list: $(tools allowedTools | paste -sd,)"
+[ "$(tools disallowedTools)" = "$(tr ',' '\n' <<<"$want_disallowed" | LC_ALL=C sort)" ] ||
+  fail "--disallowedTools differs from the expected list: $(tools disallowedTools | paste -sd,)"
+
 # The app token the agent works with reads code, never writes it. The action
 # defaults to `contents: write` unless additional_permissions overrides it.
 perms="$(cat "$tmp/perms")"
