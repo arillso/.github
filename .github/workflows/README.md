@@ -28,7 +28,7 @@ jobs:
 
 - `collection_namespace` (optional): Collection namespace (default: `arillso`)
 - `collection_name` (required): Collection name (e.g., `system`, `container`, `agent`)
-- `python_version` (optional): Python version (default: `3.11`)
+- `python_version` (optional): Python version. When empty, the repo-root `.python-version` file is used, falling back to `3.11` if that is absent too (default: empty)
 
 **Secrets:**
 
