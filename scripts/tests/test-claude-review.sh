@@ -17,6 +17,18 @@
 #    against a stubbed `gh`, because the action skips itself in exactly the pull
 #    requests that change this file.
 #
+# The agent is also hardened against text from arbitrary GitHub users, and
+# these checks keep it that way:
+#
+# 4. The action requests a `contents: read` app token, and the allow and deny
+#    lists match exactly: no GraphQL, no command that reads comments, issues or
+#    search results unfiltered.
+# 5. The `Prepare review context` step writes PR data and only the comments of
+#    the bot, the PR author and maintainers to `.review-context/`, and the
+#    prompt reads those files instead of fetching comments itself.
+# 6. The `Resolve review threads` step resolves open threads only after the
+#    bot's approve on the head SHA and never fails the job.
+#
 # Run: scripts/tests/test-claude-review.sh
 set -euo pipefail
 
