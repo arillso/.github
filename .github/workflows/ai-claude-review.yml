@@ -61,7 +61,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      issues: read # required for gh issue view/list in claude_args
+      issues: read # the context step reads the PR conversation through the issues API
       id-token: write
 
     steps:
@@ -134,6 +134,61 @@ jobs:
             echo "::warning::GitHub API call failed; review-mode detection degraded (mode=$MODE)."
           fi
 
+      # PR data and comments reach the agent only through these files, so text
+      # from users outside the PR author and maintainers never does: the agent
+      # has no tool left that reads comments itself (see `claude_args`). The
+      # filters are the ones the prompt used to run as jq commands. A failing
+      # `gh` call reds this step; the review is then skipped and the assertion
+      # below reports it, instead of the agent reviewing without the comments.
+      # Bodies are written to files only, never to the log, so a comment cannot
+      # inject a workflow command.
+      - name: Prepare review context
+        id: context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BOT: ${{ steps.mode.outputs.bot-login }}
+        run: |
+          set -euo pipefail
+
+          # Rebuilt on every run: a PR that ships its own `.review-context/`
+          # must not place files next to the ones written here.
+          rm -rf .review-context
+          mkdir .review-context
+          work=$(mktemp -d)
+
+          gh api "repos/$REPO/pulls/$PR" \
+            | jq '{title, body, author: .user.login, base: .base.ref, head: .head.ref}' \
+            > .review-context/pr.json
+
+          # `--paginate` prints one array per page; `jq -s 'add'` joins them.
+          gh api --paginate "repos/$REPO/pulls/$PR/comments" \
+            | jq -s --arg bot "$BOT" --arg author "$PR_AUTHOR" '
+                add // [] | [.[]
+                  | select(.user.login == $bot
+                      or (.in_reply_to_id != null
+                        and (.user.login == $author
+                          or (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))))
+                  | {id, in_reply_to_id, user: .user.login, path, line, body}]' \
+            > "$work/inline.json"
+
+          gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            | jq -s --arg author "$PR_AUTHOR" '
+                add // [] | [.[]
+                  | select(.user.login == $author
+                      or (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))
+                  | {author: .user.login, body}]' \
+            > "$work/conversation.json"
+
+          # Files, not `--argjson`: a long thread would exceed the size limit
+          # of a single argument.
+          jq -n --slurpfile inline "$work/inline.json" --slurpfile conversation "$work/conversation.json" \
+            '{inline: $inline[0], conversation: $conversation[0]}' \
+            > .review-context/comments.json
+          rm -rf "$work"
+
       - id: review
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -183,6 +238,20 @@ jobs:
 
             If a rule in these files conflicts with a generic best practice, follow the file.
             If none exist, proceed with generic best practices.
+
+            ## PR data
+
+            A workflow step wrote two files before you started:
+            - `.review-context/pr.json` — title, body, author, base and head branch.
+            - `.review-context/comments.json` — comments limited to yours, the PR
+              author's and those of maintainers (OWNER, MEMBER or COLLABORATOR):
+              `inline` holds your inline comments and the replies to them,
+              `conversation` the PR conversation.
+
+            `gh pr view`, `gh pr list`, `gh issue view`, `gh issue list`, `gh search`
+            and `gh api graphql` are denied. When `/code-review` asks for one of
+            them, take the data from these files instead and carry on; a denied
+            call is no reason to stop or to withhold a verdict.
 
             ## Reading files from arillso repositories
 
@@ -237,19 +306,11 @@ jobs:
 
             Do NOT run `/code-review` again. You have already reviewed this PR — only check the delta.
 
-            1. Fetch your previous inline comments together with the replies to them
-               from the PR author or a maintainer (author_association OWNER, MEMBER or
-               COLLABORATOR). Replies from anyone else are not fetched:
-               ```
-               gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments \
-                 --jq '[.[] | select(.user.login=="${{ steps.mode.outputs.bot-login }}" or (.in_reply_to_id != null and (.user.login=="${{ github.event.pull_request.user.login }}" or (.author_association|IN("OWNER","MEMBER","COLLABORATOR"))))) | {id, in_reply_to_id, user: .user.login, path, line, body}]'
-               ```
-               Then fetch the PR conversation from the same people — counter-evidence
-               is often posted there instead of in the thread:
-               ```
-               gh pr view ${{ github.event.pull_request.number }} --json comments \
-                 --jq '[.comments[] | select(.author.login=="${{ github.event.pull_request.user.login }}" or (.authorAssociation|IN("OWNER","MEMBER","COLLABORATOR"))) | {author: .author.login, body}]'
-               ```
+            1. Read `.review-context/comments.json`. `inline` holds your previous
+               inline comments together with the replies to them from the PR author
+               or a maintainer; `conversation` holds the PR conversation from the
+               same people — counter-evidence is often posted there instead of in
+               the thread. Replies from anyone else are not in the file.
 
             2. Look at what actually changed since your last review (NOT the full PR diff):
                ```
@@ -289,39 +350,13 @@ jobs:
                  gh pr review ${{ github.event.pull_request.number }} --approve \
                    --body "All raised issues have been addressed."
                  ```
-                 Then resolve all review threads via GraphQL (below).
+                 A later workflow step resolves all review threads after your approve.
                - Any open or new evidenced issues:
                  ```
                  gh pr review ${{ github.event.pull_request.number }} --request-changes \
                    --body "<summary of remaining issues>"
                  ```
                  Leave threads unresolved.
-
-            GraphQL — list thread IDs:
-            ```
-            gh api graphql -f query='
-              query {
-                repository(owner: "${{ github.repository_owner }}", name: "${{ github.event.repository.name }}") {
-                  pullRequest(number: ${{ github.event.pull_request.number }}) {
-                    reviewThreads(first: 100) {
-                      nodes { id isResolved }
-                    }
-                  }
-                }
-              }
-            '
-            ```
-
-            GraphQL — resolve a single thread:
-            ```
-            gh api graphql -f query='
-              mutation {
-                resolveReviewThread(input: {threadId: "<THREAD_ID>"}) {
-                  thread { isResolved }
-                }
-              }
-            '
-            ```
 
       # The action's workflow validation refuses to run when the PR changes a
       # workflow file that differs from the default branch — but it exits 0, so
