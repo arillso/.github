@@ -8,6 +8,16 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ## 2026-12-25
 
+### Security
+
+- **ai-claude-review.yml**: the review agent works with a `contents: read`
+  app token instead of the Claude app's full rights, so it can no longer push
+  code. It loses `gh api graphql` and every command that reads PR comments,
+  issues or search results unfiltered; PR data and the comments of the bot,
+  the PR author and maintainers now come from `.review-context/`, written by a
+  step before the action. Review threads are resolved by a workflow step after
+  the bot's approve. Consumers need no change.
+
 ### Removed
 
 - **security-deps.yml**: inputs `denied-licenses` and

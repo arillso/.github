@@ -578,10 +578,23 @@ Evidence handling:
   `arillso/*` repository through the contents API (`gh api
   repos/arillso/*/contents/*`), so a referenced reusable workflow or action can
   be checked instead of guessed. Nothing outside `arillso/*` is readable.
+- **Token scope:** the app token the reviewer works with is requested with
+  `contents: read` (`additional_permissions`), so the agent cannot push code
+  even though the Claude app itself holds write access.
+- **PR data:** a step before the action writes `.review-context/pr.json`
+  (title, body, author, base, head) and `.review-context/comments.json`
+  (`inline` and `conversation`). Comments are limited to the bot, the PR author
+  and maintainers (`author_association` OWNER, MEMBER or COLLABORATOR); text
+  from anyone else never reaches the agent. `gh pr view`, `gh pr list`,
+  `gh issue view`, `gh issue list`, `gh search` and `gh api graphql` are in
+  `--disallowedTools`, because the `code-review` plugin allows the first five
+  on its own.
 - **Counter-evidence:** on follow-up the reviewer reads replies to its threads
-  and the PR conversation, but only from the PR author or a maintainer
-  (`author_association` OWNER, MEMBER or COLLABORATOR). It checks the evidence
-  rather than adopting it: a finding it can still evidence stays open.
+  and the PR conversation from `.review-context/comments.json`. It checks the
+  evidence rather than adopting it: a finding it can still evidence stays open.
+- **Thread resolution:** after the bot's approve on the head SHA, a step
+  resolves all open review threads with the job token. A failure there is a
+  warning, never a red job.
 - **Unverified findings never block:** a suspicion the reviewer cannot verify
   is listed in the review body under `Unverified, non-blocking:` and gets no
   inline thread, because the ruleset requires every thread to be resolved.
@@ -625,7 +638,7 @@ jobs:
 
 **Jobs:**
 
-- claude-review (first pass full review, follow-up pushes delta only; reports permission denials as warnings; fails when no review landed on the head SHA, except for a workflow-validation skip)
+- claude-review (first pass full review, follow-up pushes delta only; hands the agent pre-filtered PR data with a read-only app token; resolves review threads after an approve; reports permission denials as warnings; fails when no review landed on the head SHA, except for a workflow-validation skip)
 
 ---
 
