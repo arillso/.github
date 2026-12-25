@@ -43,11 +43,6 @@ on:
         required: false
         type: string
         default: '60d'
-      cron_schedule:
-        description: 'Cron schedule for cleanup'
-        required: false
-        type: string
-        default: '0 2 1 * *'
       enable_summary:
         description: 'Enable cleanup summary report'
         required: false

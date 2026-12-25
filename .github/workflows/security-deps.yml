@@ -25,14 +25,6 @@ on:
         # TruffleHog (AGPL-3.0) only runs as a CI action and is never shipped
         default: 'pkg:githubactions/trufflesecurity/trufflehog'
         description: 'Comma-separated purls exempt from the license check'
-      denied-licenses:
-        type: string
-        default: 'AGPL-3.0'
-        description: 'Comma-separated list of denied licenses'
-      fail-on-license-violation:
-        type: boolean
-        default: false
-        description: 'Fail workflow on license violations'
 
 permissions:
   contents: read
@@ -152,9 +144,7 @@ jobs:
           DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
           GO_AUDIT_RESULT: ${{ needs.go-audit.result }}
           ALLOWED_LICENSES: ${{ inputs.allowed-licenses }}
-          DENIED_LICENSES: ${{ inputs.denied-licenses }}
           ALLOWED_DEPENDENCIES: ${{ inputs.allowed-dependencies }}
-          FAIL_ON_LICENSE_VIOLATION: ${{ inputs.fail-on-license-violation }}
         run: |
           set -euo pipefail
           TIMESTAMP=$(date -u '+%Y-%m-%d %H:%M:%S UTC')
@@ -179,10 +169,7 @@ jobs:
             # shellcheck disable=SC2016  # backticks are literal Markdown here
             printf '**Allowed Licenses:** `%s`\n' "$ALLOWED_LICENSES"
             # shellcheck disable=SC2016  # backticks are literal Markdown here
-            printf '**Denied Licenses:** `%s`\n' "$DENIED_LICENSES"
-            # shellcheck disable=SC2016  # backticks are literal Markdown here
-            printf '**Exempt Packages:** `%s`\n' "$ALLOWED_DEPENDENCIES"
-            printf '**Fail on Violation:** %s\n\n' "$FAIL_ON_LICENSE_VIOLATION"
+            printf '**Exempt Packages:** `%s`\n\n' "$ALLOWED_DEPENDENCIES"
             printf -- '---\n'
             printf '*Dependency security and license compliance analysis completed*\n'
           } >> "$GITHUB_STEP_SUMMARY"

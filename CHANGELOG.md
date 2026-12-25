@@ -8,11 +8,43 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ## 2026-12-25
 
+### Removed
+
+- **security-deps.yml**: inputs `denied-licenses` and
+  `fail-on-license-violation`. Neither reached `actions/dependency-review-action`;
+  they only appeared in the report, so setting them changed nothing. The
+  license check stays controlled by `allowed-licenses` and
+  `enable-license-check`. **Breaking:** a caller that still passes one of
+  them fails with `Invalid input` after bumping the date tag; delete the input
+  from its `with:` block.
+- **security-codeql.yml**, **cleanup-container-registry.yml**: input
+  `cron_schedule`, which no step ever read. A reusable workflow cannot set its
+  caller's schedule; keep it in the caller's `on.schedule`. **Breaking:** same
+  `Invalid input` failure for callers that still pass it.
+- **templates/github-ruleset.json**: the branch ruleset is maintained and
+  enforced centrally by the repo standard guard; the template copy required
+  check contexts that were never reported and blocked every pull request.
+
 ### Fixed
 
+- **security-code.yml**: the Go analysis now sets up the Go version from
+  `go.mod` when the file exists. The previous expression always fell back to
+  `stable`, because its empty-string branch evaluated as false.
 - **ci-ansible-collection.yml**: the argument-specs job checks out the
   check-argument-specs action from the commit of the called reusable workflow
   instead of main, so a pinned date tag also pins the script.
+
+### Changed
+
+- **README.md**, **.github/workflows/README.md**, **.github/renovate.json**:
+  the root README points at `.github/workflows/`, the `python_version` input
+  of `release-ansible-collection.yml` documents its `.python-version` fallback,
+  and the self-reference rule no longer claims a 1-day soak for consumers.
+- **templates/workflows/pull-request.yml**: adds the `All Checks Passed` gate
+  job, which runs the secret scan and fails when `go`, `lint` or `codeql`
+  failed or was cancelled. `pull_request` no longer uses `paths-ignore`, so
+  docs-only pull requests still report the required check. Repositories
+  created from the previous template add the `all-checks` job themselves.
 
 ## 2026-12-19
 
