@@ -74,9 +74,9 @@ jobs:
       # history there.
       - name: Secret scan
         if: always()
-        uses: arillso/.github/actions/secret-scan@2026-12-24
+        uses: arillso/.github/actions/secret-scan@2026-12-25
       - name: Evaluate needs
         if: always()
-        uses: arillso/.github/actions/needs-gate@2026-12-24
+        uses: arillso/.github/actions/needs-gate@2026-12-25
         with:
           needs: ${{ toJSON(needs) }}
