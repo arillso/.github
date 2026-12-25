@@ -6,6 +6,35 @@ This is a rolling release - changes are deployed continuously to `main`.
 
 ---
 
+## 2026-12-25
+
+### Removed
+
+- **security-deps.yml**: inputs `denied-licenses` and
+  `fail-on-license-violation`. Neither reached `actions/dependency-review-action`;
+  they only appeared in the report, so setting them changed nothing. The
+  license check stays controlled by `allowed-licenses` and
+  `enable-license-check`. **Breaking:** a caller that still passes one of
+  them fails with `Invalid input` after bumping the date tag; delete the input
+  from its `with:` block.
+- **security-codeql.yml**, **cleanup-container-registry.yml**: input
+  `cron_schedule`, which no step ever read. A reusable workflow cannot set its
+  caller's schedule; keep it in the caller's `on.schedule`. **Breaking:** same
+  `Invalid input` failure for callers that still pass it.
+
+### Fixed
+
+- **security-code.yml**: the Go analysis now sets up the Go version from
+  `go.mod` when the file exists. The previous expression always fell back to
+  `stable`, because its empty-string branch evaluated as false.
+
+### Changed
+
+- **README.md**, **.github/workflows/README.md**, **.github/renovate.json**:
+  the root README points at `.github/workflows/`, the `python_version` input
+  of `release-ansible-collection.yml` documents its `.python-version` fallback,
+  and the self-reference rule no longer claims a 1-day soak for consumers.
+
 ## 2026-12-19
 
 ### Fixed
