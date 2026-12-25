@@ -358,6 +358,70 @@ jobs:
                  ```
                  Leave threads unresolved.
 
+      # Resolves the review threads after the bot's approve, which the agent
+      # used to do through GraphQL. The agent no longer has GraphQL at all, so
+      # this step does it with the job token, and only when the bot's last
+      # review on the head SHA is an approve. It reports, it never decides the
+      # job: a failure becomes a warning and the open threads stay for a human.
+      - name: Resolve review threads
+        if: success() && steps.mode.outputs.mode == 'followup'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BOT: ${{ steps.mode.outputs.bot-login }}
+        run: |
+          set -euo pipefail
+
+          # Called only from the main shell (`cmd || warn`), so `exit` ends the
+          # step rather than a subshell.
+          warn() {
+            echo "::warning::could not resolve review threads: $1"
+            exit 0
+          }
+
+          REVIEWS=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews") \
+            || warn "reading the reviews failed"
+          STATE=$(printf '%s' "$REVIEWS" | jq -rs --arg bot "$BOT" '
+              add // [] | [.[] | select(.user.login == $bot and .commit_id == env.HEAD_SHA)]
+              | last | .state // ""') \
+            || warn "parsing the reviews failed"
+
+          if [ "$STATE" != "APPROVED" ]; then
+            echo "Last review by $BOT on $HEAD_SHA is ${STATE:-missing}, not an approve; threads stay open."
+            exit 0
+          fi
+
+          # ponytail: first 100 threads, the limit the prompt used before;
+          # paginate `reviewThreads` once a PR carries more.
+          # shellcheck disable=SC2016  # `$owner` and friends are GraphQL variables.
+          THREADS=$(gh api graphql -f owner="$OWNER" -f name="$NAME" -F pr="$PR" -f query='
+              query($owner: String!, $name: String!, $pr: Int!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $pr) {
+                    reviewThreads(first: 100) { nodes { id isResolved } }
+                  }
+                }
+              }') \
+            || warn "listing the review threads failed"
+          IDS=$(printf '%s' "$THREADS" \
+            | jq -r '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | .id') \
+            || warn "parsing the review threads failed"
+
+          while IFS= read -r id; do
+            [ -n "$id" ] || continue
+            # shellcheck disable=SC2016  # `$id` is a GraphQL variable.
+            gh api graphql -f id="$id" -f query='
+                mutation($id: ID!) {
+                  resolveReviewThread(input: {threadId: $id}) { thread { isResolved } }
+                }' >/dev/null \
+              || warn "resolving thread $id failed"
+          done <<<"$IDS"
+          echo "Open review threads resolved after the approve on $HEAD_SHA."
+
       # The action's workflow validation refuses to run when the PR changes a
       # workflow file that differs from the default branch — but it exits 0, so
       # the check goes green with no review attached. Indistinguishable from a

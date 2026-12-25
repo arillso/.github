@@ -64,6 +64,16 @@ ctx = next((s for s in steps if s.get("id") == "context"), None)
 if ctx is None:
     sys.exit(1)
 (out / "context.sh").write_text(ctx["run"])
+names = [s.get("name") or s.get("id") or s.get("uses") for s in steps]
+res = next((s for s in steps if s.get("name") == "Resolve review threads"), None)
+if res is None:
+    sys.exit(1)
+(out / "resolve_if").write_text(str(res.get("if", "")))
+(out / "resolve.sh").write_text(res["run"])
+# Order: after the action, before the assertion.
+(out / "resolve_order").write_text(
+    "ok" if names.index("review") < names.index("Resolve review threads") < names.index(guard_name) else "bad"
+)
 PY
 
 step_if="$(cat "$tmp/if")"
@@ -276,5 +286,61 @@ done
 for file in .review-context/pr.json .review-context/comments.json; do
   grep -qF -- "$file" <<<"$prompt" || fail "prompt does not mention $file"
 done
+
+# `Resolve review threads` replaces the agent's GraphQL calls: after the bot's
+# approve on the head SHA it resolves every open thread, and it never fails
+# the job. Its body runs against a stubbed `gh` that logs each mutation.
+[ "$(cat "$tmp/resolve_order")" = ok ] || fail "Resolve review threads must run after the action and before the assertion"
+resolve_if="$(cat "$tmp/resolve_if")"
+case "$resolve_if" in *'success()'*"steps.mode.outputs.mode == 'followup'"*) ;;
+*) fail "resolve step if must require success() and follow-up mode: $resolve_if" ;;
+esac
+
+mkdir "$tmp/rbin"
+cat >"$tmp/rbin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+*/reviews*) printf '%s' "$GH_FIX_REVIEWS" ;;
+*graphql*resolveReviewThread*)
+  [ -z "${GH_FIX_GQL_FAIL:-}" ] || exit 1
+  for a; do case "$a" in id=*) printf '%s\n' "${a#id=}" >>"$GH_FIX_LOG" ;; esac; done
+  echo '{}' ;;
+*graphql*)
+  [ -z "${GH_FIX_GQL_FAIL:-}" ] || { echo "HTTP 502" >&2; exit 1; }
+  printf '%s' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[
+    {"id":"T1","isResolved":false},{"id":"T2","isResolved":true},{"id":"T3","isResolved":false}]}}}}}' ;;
+*) echo "unexpected gh call: $*" >&2; exit 2 ;;
+esac
+STUB
+chmod +x "$tmp/rbin/gh"
+
+# Reviews come in two pages; the last review by the bot on the head SHA counts.
+resolve() {
+  : >"$tmp/resolved.log"
+  rc=0
+  PATH="$tmp/rbin:$PATH" REPO=o/r OWNER=o NAME=r PR=1 HEAD_SHA=head BOT='claude[bot]' \
+    GH_FIX_LOG="$tmp/resolved.log" GH_FIX_REVIEWS="$1" \
+    bash "$tmp/resolve.sh" >"$tmp/resolve.out" 2>&1 || rc=$?
+}
+review_json() { printf '{"user":{"login":"%s"},"commit_id":"%s","state":"%s"}' "$1" "$2" "$3"; }
+BOT_CR_HEAD="$(review_json 'claude[bot]' head CHANGES_REQUESTED)"
+BOT_OK_HEAD="$(review_json 'claude[bot]' head APPROVED)"
+
+resolve "[$(review_json 'claude[bot]' old CHANGES_REQUESTED),$BOT_CR_HEAD][$BOT_OK_HEAD]"
+[ "$rc" -eq 0 ] || fail "resolve step failed after an approve: $(cat "$tmp/resolve.out")"
+[ "$(paste -sd, "$tmp/resolved.log")" = T1,T3 ] ||
+  fail "approve on head did not resolve exactly the open threads: $(paste -sd, "$tmp/resolved.log")"
+
+for reviews in "[$BOT_OK_HEAD][$BOT_CR_HEAD]" "[$(review_json 'claude[bot]' old APPROVED)]" \
+  "[$BOT_CR_HEAD,$(review_json alice head APPROVED)]" '[]'; do
+  resolve "$reviews"
+  [ "$rc" -eq 0 ] || fail "resolve step failed without an approve: $(cat "$tmp/resolve.out")"
+  [ ! -s "$tmp/resolved.log" ] || fail "threads resolved without a bot approve on head for $reviews"
+done
+
+GH_FIX_GQL_FAIL=1 resolve "[$BOT_OK_HEAD]"
+[ "$rc" -eq 0 ] || fail "a GraphQL error failed the resolve step"
+grep -q '^::warning::could not resolve review threads' "$tmp/resolve.out" ||
+  fail "a GraphQL error did not warn: $(cat "$tmp/resolve.out")"
 
 echo "PASS: claude-review reports permission denials, reads only arillso repositories and asserts a review"
