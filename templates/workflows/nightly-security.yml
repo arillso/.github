@@ -20,7 +20,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: arillso/.github/.github/workflows/security-code.yml@2026-12-24
+    uses: arillso/.github/.github/workflows/security-code.yml@2026-12-25
     with:
       languages: '["go"]'
 
@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: arillso/.github/.github/workflows/security-secrets.yml@2026-12-24
+    uses: arillso/.github/.github/workflows/security-secrets.yml@2026-12-25
 
   dependencies:
     name: Dependency Audit
@@ -37,13 +37,13 @@ jobs:
       contents: read
       pull-requests: write
       security-events: write
-    uses: arillso/.github/.github/workflows/security-deps.yml@2026-12-24
+    uses: arillso/.github/.github/workflows/security-deps.yml@2026-12-25
 
   trivy:
     name: Vulnerability Scan
     permissions:
       contents: read
       security-events: write
-    uses: arillso/.github/.github/workflows/security-trivy.yml@2026-12-24
+    uses: arillso/.github/.github/workflows/security-trivy.yml@2026-12-25
     with:
       scan_type: fs
