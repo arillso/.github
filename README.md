@@ -38,7 +38,7 @@ Default files that apply to all repositories without their own versions:
 
 ### 🔧 Reusable Workflows
 
-- **[workflows/](workflows/)** - Reusable GitHub Actions workflows
+- **[.github/workflows/](.github/workflows/)** - Reusable GitHub Actions workflows
 
 ### 💰 Funding
 
@@ -60,7 +60,7 @@ For example:
 1. Add files to the root directory for community health files
 2. Add issue/PR templates to `ISSUE_TEMPLATE/` or as `pull_request_template.md`
 3. Add workflow templates to `templates/workflows/`
-4. Add reusable workflows to `workflows/`
+4. Add reusable workflows to `.github/workflows/`
 
 ### Updating Standards
 

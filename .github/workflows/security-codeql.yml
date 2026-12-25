@@ -9,11 +9,6 @@ on:
         required: false
         type: string
         default: 'go'
-      cron_schedule:
-        description: 'Cron schedule for periodic scans'
-        required: false
-        type: string
-        default: '0 6 * * 1'
 
 permissions:
   contents: read
