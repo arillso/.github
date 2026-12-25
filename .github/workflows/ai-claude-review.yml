@@ -138,6 +138,14 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The action exchanges its OIDC token for a Claude app token and,
+          # without this input, sends no permissions, so the token carries
+          # everything the app holds (contents: write and workflows: write in
+          # arillso). With the input set, the action merges it over its defaults
+          # (contents: write, pull_requests: write, issues: write) and the input
+          # wins: the reviewer reads code, it never writes it.
+          additional_permissions: |
+            contents: read
           classify_inline_comments: 'false'
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'

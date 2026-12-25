@@ -58,6 +58,7 @@ action = next(s for s in steps if str(s.get("uses", "")).startswith("anthropics/
 (out / "if").write_text(str(step.get("if", "")))
 (out / "run.sh").write_text(step["run"])
 (out / "claude_args").write_text(action["with"]["claude_args"])
+(out / "perms").write_text(str(action["with"].get("additional_permissions", "")))
 PY
 
 step_if="$(cat "$tmp/if")"
@@ -114,6 +115,13 @@ args="$(cat "$tmp/claude_args")"
 hits="$({ grep -oF "$ARILLSO_READ" <<<"$args" || true; } | wc -l)"
 [ "$hits" -eq 1 ] || fail "--allowedTools must contain '$ARILLSO_READ' exactly once (found $hits)"
 ! grep -qF 'repos/*/contents' <<<"$args" || fail "--allowedTools grants repos/*/contents — read access must stay on arillso/*"
+
+# The app token the agent works with reads code, never writes it. The action
+# defaults to `contents: write` unless additional_permissions overrides it.
+perms="$(cat "$tmp/perms")"
+grep -qxE '[[:space:]]*contents:[[:space:]]*read[[:space:]]*' <<<"$perms" ||
+  fail "additional_permissions must request contents: read (got: $perms)"
+! grep -qE 'contents:[[:space:]]*write' <<<"$perms" || fail "additional_permissions requests contents: write"
 
 # Guard: `!cancelled()`, not `always()` — a superseded run has no review on its
 # head SHA and would red the check while the newer run posts one.
