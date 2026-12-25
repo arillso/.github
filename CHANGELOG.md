@@ -30,6 +30,9 @@ This is a rolling release - changes are deployed continuously to `main`.
 - **security-code.yml**: the Go analysis now sets up the Go version from
   `go.mod` when the file exists. The previous expression always fell back to
   `stable`, because its empty-string branch evaluated as false.
+- **ci-ansible-collection.yml**: the argument-specs job checks out the
+  check-argument-specs action from the commit of the called reusable workflow
+  instead of main, so a pinned date tag also pins the script.
 
 ### Changed
 
